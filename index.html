@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Games & Apps</title>
+  <style>
+    body {  
+      background: #000;  
+      color: #fff;  
+      margin: 0;  
+      padding: 0;  
+      font-family: Arial, sans-serif;  
+      text-align: center;  
+    }  
+
+    .header {  
+      padding: 20px;  
+      display: flex;  
+      justify-content: center;  
+      align-items: center;  
+      background: transparent;  
+    }
+
+    .logo {  
+      width: 200px;   
+      height: auto;   
+    }
+
+    .section-title {
+      font-size: 24px;
+      margin: 20px 0 10px;
+      text-align: left;
+      padding-left: 20px;
+    }
+
+    .content-box {
+      margin: 0 20px 40px;
+      padding: 20px;
+      background: #111;
+      border-radius: 15px;
+    }
+
+    .games-grid {  
+      display: grid;  
+      grid-template-columns: repeat(3, 100px);
+      gap: 30px;  
+      justify-content: center;  
+    }  
+
+    .game {  
+      width: 100px;  
+      background: transparent;  
+      cursor: pointer;  
+      display: flex;  
+      flex-direction: column;  
+      align-items: center;  
+      text-decoration: none;  
+      color: inherit;
+    }  
+
+    .game img {  
+      width: 100px;  
+      height: 100px;  
+      object-fit: cover;  
+      border-radius: 10px;  
+      transition: transform 0.3s;
+    }  
+
+    .game img:hover {
+      transform: scale(1.05);
+    }
+
+    .game-name {
+      margin-top: 5px;      
+      font-size: 13px;      
+      color: #fff;          
+      text-align: center;   
+    }
+
+    /* ✅ ألعاب غير متوفرة */
+    .disabled {
+      opacity: 0.5;
+      pointer-events: auto; 
+    }
+
+    /* ✅ النافذة المنبثقة العامة */
+    .popup {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      animation: fadeIn 0.6s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+      from {opacity: 0;}
+      to {opacity: 1;}
+    }
+
+    .popup-content {
+      background: linear-gradient(145deg, #111, #222);
+      padding: 25px;
+      border-radius: 15px;
+      width: 320px;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 0 15px rgba(255,255,255,0.2);
+      animation: scaleUp 0.4s ease-in-out;
+    }
+
+    @keyframes scaleUp {
+      from {transform: scale(0.8);}
+      to {transform: scale(1);}
+    }
+
+    .popup-content h2 {
+      margin-top: 0;
+      color: #ffd700;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: red;
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      cursor: pointer;
+      font-weight: bold;
+      display: none;
+    }
+
+    .countdown {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #0f0;
+    }
+  </style>
+</head>
+<body>
+
+
+<!-- ✅ نافذة تعليمات الشراء -->
+<div class="popup" id="popup" style="display:none;">
+  <div class="popup-content">
+    <!-- زر الإغلاق يبدأ مخفي ويظهر بعد 3 ثواني -->
+    <button class="close-btn" id="closeBtn" onclick="closePopup()" style="display:none;">X</button>
+    <p>مرحبًا بك في موقع الألعاب، استمتع بالتجربة ✨</p>
+    <h2>خطوات الشراء</h2>
+    <p>1 ـ اختر اللعبة التي تناسبك</p>
+    <p>2 ـ اختر العرض الذي تريد ثم اضغط شراء</p>
+    <p>3 ـ قم بإدخال معلوماتك</p>
+    <p>4 ـ انسخ الكود وتوجه إلى انستغرام وقم بإرساله</p>
+    <div class="countdown" id="countdown">إغلاق بعد 3 ثواني...</div>
+  </div>
+</div>
+
+<!-- ✅ نافذة خاصة للمنتجات الغير متوفرة -->
+<div class="popup" id="notAvailablePopup" style="display:none;">
+  <div class="popup-content">
+    <h2>❌ غير متوفر</h2>
+    <p>هذا المنتج أو العرض غير متوفر حاليا.</p>
+    <p>الرجاء المحاولة لاحقا ✨</p>
+    <!-- زر حسنا لغلق النافذة -->
+    <button onclick="closeNotAvailable()">حسنا</button>
+  </div>
+</div>
+
+<script>
+  // ✅ إظهار نافذة التعليمات مرة كل 24 ساعة
+  window.onload = function() {
+    const lastShown = localStorage.getItem("popupLastShown");
+    const now = Date.now();
+    const oneDay = 24 * 60 * 60 * 1000; // 24 ساعة
+
+    if (!lastShown || (now - lastShown > oneDay)) {
+      document.getElementById("popup").style.display = "flex";
+      startCountdown();
+      localStorage.setItem("popupLastShown", now);
+    }
+  }
+
+  function startCountdown() {
+    let seconds = 3;
+    const countdown = document.getElementById("countdown");
+    const closeBtn = document.getElementById("closeBtn");
+
+    const timer = setInterval(() => {
+      seconds--;
+      countdown.textContent = "إغلاق بعد " + seconds + " ثواني...";
+      if (seconds <= 0) {
+        clearInterval(timer);
+        countdown.style.display = "none";
+        closeBtn.style.display = "block"; // زر الإغلاق يظهر بعد 3 ثواني
+      }
+    }, 1000);
+  }
+
+  function closePopup() {
+    document.getElementById("popup").style.display = "none";
+  }
+
+  function notAvailable() {
+    document.getElementById("notAvailablePopup").style.display = "flex";
+  }
+
+  function closeNotAvailable() {
+    document.getElementById("notAvailablePopup").style.display = "none";
+  }
+</script>
+
+  <div class="header">
+    <img src="https://i.postimg.cc/QxBdDMGz/1757389070726.jpg" alt="Logo" class="logo">
+  </div>
+
+  <h2 class="section-title">Games</h2>
+  <div class="content-box">
+    <div class="games-grid">
+
+      <a href="freefire.html" class="game"><img src="https://i.postimg.cc/QM4hTLcP/1.jpg"><span class="game-name">FREE FIRE</span></a>  
+      <a href="pubg.html" class="game"><img src="https://i.postimg.cc/vmHGT8xf/2.jpg"><span class="game-name">PUBG MOBILE</span></a>  
+      <a href="roblox.html" class="game"><img src="https://i.postimg.cc/QMbrZ26C/images.jpg"><span class="game-name">ROBLOX</span></a>  
+      <a href="clashofclans.html" class="game"><img src="https://i.postimg.cc/V6VpYmXf/5.jpg"><span class="game-name">CLASH OF CLANS</span></a>  
+      <a href="lol.html" class="game"><img src="https://i.postimg.cc/G2vBJhzt/images-12.jpg"><span class="game-name">LEAGUE OF LEGENDS</span></a>  
+      <a href="mobilelegends.html" class="game"><img src="https://i.postimg.cc/qvCpCD1M/images-13.jpg"><span class="game-name">MOBILE LEGENDS</span></a>  
+      <a href="brawlstars.html" class="game"><img src="https://i.postimg.cc/P5MtdvJd/2.png"><span class="game-name">BRAWL STARS</span></a>  
+      <a href="bloodstrike.html" class="game"><img src="https://i.postimg.cc/261mdHw5/4.jpg"><span class="game-name">BLOOD STRIKE</span></a>  
+      <a href="genshin.html" class="game"><img src="https://i.postimg.cc/QxzXCZky/images-15.jpg"><span class="game-name">GENSHINE IMPACT</span></a>  
+      <a href="deltaforce.html" class="game"><img src="https://i.postimg.cc/DfQDtrXm/images-30.jpg"><span class="game-name">DELTA FORCE</span></a>  
+      <a href="clashroyal.html" class="game"><img src="https://i.postimg.cc/85xGZhKm/7.jpg"><span class="game-name">CLASHROYAL</span></a>  
+      <a href="arenabreakout.html" class="game"><img src="https://i.postimg.cc/m2jH5k4F/images-18.jpg"><span class="game-name">ARENA BREAKOUT</span></a>  
+      <a href="undawn.html" class="game"><img src="https://i.postimg.cc/X745LFRb/images-19.jpg"><span class="game-name">UNDAWN</span></a>  
+      <a href="wuthernigwaves.html" class="game"><img src="https://i.postimg.cc/zXvzqGWh/images-20.jpg"><span class="game-name">WUTHERNIG WAVES</span></a>  
+
+      <!-- ✅ آخر ألعاب غير متوفرة -->
+      <div class="game disabled" onclick="notAvailable()"><img src="https://i.postimg.cc/7LGJhN2g/COD-Warzone-Mobile-Key-Art.png"><span class="game-name">WARZONE</span></div>  
+      <div class="game disabled" onclick="notAvailable()"><img src="https://i.postimg.cc/jSTxV4s8/image.png"><span class="game-name">E FOOTBALL</span></div>  
+      <div class="game disabled" onclick="notAvailable()"><img src="https://i.postimg.cc/LscY1ZtG/images-14.jpg"><span class="game-name">FC MOBILE</span></div>  
+      <div class="game disabled" onclick="notAvailable()"><img src="https://i.postimg.cc/P5qwsHfV/images-16.jpg"><span class="game-name">FARLIGHT</span></div>  
+    </div>
+  </div>
+
+
+
+</body>
+</html>
